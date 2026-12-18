@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kun Tartibi</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#f4f6f8;--c:#fff;--t:#1b2433;--m:#6a7589;--b:#e0e5ec;--p:#0f766e;--pt:#fff;--red:#d64545;--grn:#1f9d55}
+[data-t=dark]{--bg:#0f131b;--c:#1a2030;--t:#e8ecf4;--m:#97a1b5;--b:#2b3447;--p:#2dd4bf;--pt:#06201d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--t);padding-bottom:76px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));background:var(--c);border-bottom:1px solid var(--b);font-weight:700;font-size:18px}
+main{max-width:720px;margin:auto;padding:12px}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin-bottom:12px}
+h3{margin:0 0 8px;font-size:16px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--p);color:var(--pt);cursor:pointer;margin:3px 3px 3px 0}
+button.s{background:var(--bg);color:var(--t);border:1px solid var(--b)}button.ic{background:none;border:0;padding:6px;font-size:17px;margin:0}
+input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--b);border-radius:10px;background:var(--bg);color:var(--t);margin:3px 0}
+textarea{min-height:90px}input[type=checkbox]{width:auto;margin-right:6px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);border-top:1px solid var(--b);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;margin:0;border-radius:0;background:none;color:var(--m);font-size:12px;border:0;border-top:3px solid transparent}nav button.a{color:var(--p);border-top-color:var(--p);font-weight:700}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.sm{font-size:13px;color:var(--m)}
+.big{font-size:34px;font-weight:800}.pos{color:var(--grn)}.neg{color:var(--red)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.chip{border:2px solid;border-radius:12px;padding:8px;text-align:center;font-size:14px}.chip div{font-size:20px;font-weight:700}
+.task{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b)}.task:last-child{border:0}.tt{flex:1}.dn .tt>div:first-child{text-decoration:line-through;opacity:.6}
+.ck{width:30px;height:30px;border-radius:8px;padding:0;margin:0;background:none;color:#fff;font-size:18px;border:2.5px solid}.ck.r{border-color:var(--red)}.ck.g{border-color:var(--grn)}.dn .ck.r{background:var(--red)}.dn .ck.g{background:var(--grn)}
+.ln{fill:none;stroke:var(--p);stroke-width:2.5}.gz{stroke:var(--b)}.z0{stroke:var(--m);stroke-dasharray:3 3}.tx{fill:var(--m);font-size:10px}.dt{fill:var(--p)}
+.seg{display:flex;gap:4px}.seg button{flex:1;margin:0;padding:8px 4px;font-size:14px}
+</style></head><body>
+<header><span>🗓 Kun Tartibi</span><button class="s" id="th" onclick="thm()">🌙</button></header>
+<main id="v"></main><nav id="nv"></nav>
+<script>
+const K='kt_v1';let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}
+D=D||{};D.tasks=D.tasks||[];D.done=D.done||{};D.ev=D.ev||{};D.notes=D.notes||{};
+D.set=D.set||{theme:matchMedia('(prefers-color-scheme:dark)').matches?'d':'l'};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}};
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=t=>new Date(t-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),today=()=>ld(Date.now());
+const addD=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const CAT={r:['Ruhiy','#8e5bd6'],a:['Aqliy','#2d7be0'],j:['Jismoniy','#e08a00']};
+const fmt=v=>v===null?'—':(v>0?'+':'')+Math.round(v)+'%',cl=v=>v>0?'pos':v<0?'neg':'';
+let tab='b',CD=today(),P='k',EID=0,AD='';
+function ap(){document.documentElement.dataset.t=D.set.theme=='d'?'dark':'';$('#th').textContent=D.set.theme=='d'?'☀️':'🌙'}
+function thm(){D.set.theme=D.set.theme=='d'?'l':'d';save();ap();render()}
+const tasksOn=d=>D.tasks.filter(t=>t.date==d||(t.rep&&t.date<d));
+/* Qizil: bajarilsa 0, bajarilmasa minus (o'tgan kunlarda). Yashil: bajarilsa plyus, bajarilmasa 0. */
+function sc(d,cat){const L=tasksOn(d).filter(t=>!cat||t.cat==cat);if(!L.length)return null;const dn=D.done[d]||{};let g=0,m=0;
+L.forEach(t=>{const x=dn[t.id];if(t.type=='g'&&x)g++;if(t.type=='r'&&!x&&d<today())m++});return(g-m)/L.length*100}
+function wk(d){const w=new Date(d+'T12:00:00Z').getUTCDay();return addD(d,-((w+6)%7))}
+function pts(cat){const T=today(),o=[];
+if(P=='k'){for(let i=13;i>=0;i--){const d=addD(T,-i);o.push([d.slice(8)+'.'+d.slice(5,7),sc(d,cat)])}return o}
+const n={h:84,o:365,y:1826}[P],g=new Map();
+for(let i=n-1;i>=0;i--){const d=addD(T,-i),v=sc(d,cat);if(v===null)continue;const k=P=='h'?wk(d):P=='o'?d.slice(0,7):d.slice(0,4);
+const a=g.get(k)||[0,0];a[0]+=v;a[1]++;g.set(k,a)}
+g.forEach((a,k)=>o.push([P=='h'?k.slice(8)+'.'+k.slice(5,7):P=='o'?k.slice(5,7)+'.'+k.slice(2,4):k,a[0]/a[1]]));return o}
+function avg(p){const v=p.map(x=>x[1]).filter(x=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function line(p,col,sm){const v=p.map(x=>x[1]).filter(x=>x!==null);if(!v.length)return'<div class="sm">Ma’lumot yo‘q</div>';
+const mx=Math.max(20,Math.ceil(Math.max(...v)/10)*10),mn=Math.min(-20,Math.floor(Math.min(...v)/10)*10),W=340,H=sm?60:170,L=sm?4:30,R=8,T=8,Bt=sm?4:22,n=p.length;
+const X=i=>L+(n>1?i*(W-L-R)/(n-1):(W-L-R)/2),Y=y=>T+(mx-y)/(mx-mn)*(H-T-Bt);let s='';
+if(!sm)s+=`<line class="gz" x1="${L}" x2="${W-R}" y1="${Y(mx)}" y2="${Y(mx)}"/><line class="gz" x1="${L}" x2="${W-R}" y1="${Y(mn)}" y2="${Y(mn)}"/><text class="tx" x="0" y="${Y(mx)+4}">${mx}</text><text class="tx" x="0" y="${Y(mn)+4}">${mn}</text>`;
+s+=`<line class="z0" x1="${L}" x2="${W-R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+const q=p.map((x,i)=>[X(i),x[1],x[0]]).filter(x=>x[1]!==null);
+s+=`<polyline class="ln" ${col?`style="stroke:${col}"`:''} points="${q.map(x=>x[0]+','+Y(x[1])).join(' ')}"/>`;
+q.forEach(x=>{s+=`<circle class="dt" ${col?`style="fill:${col}"`:''} cx="${x[0]}" cy="${Y(x[1])}" r="${sm?2:3.5}"/>`;if(!sm&&n<=14)s+=`<text class="tx" x="${x[0]}" y="${Y(x[1])-7}" text-anchor="middle">${Math.round(x[1])}</text>`});
+if(!sm){const st=Math.ceil(n/7);p.forEach((x,i)=>{if(i%st==0||i==n-1)s+=`<text class="tx" x="${X(i)}" y="${H-5}" text-anchor="middle">${x[0]}</text>`})}
+return`<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`}
+const NV=[['b','🏠','Bugun'],['s','📊','Statistika'],['x','🗓','Arxiv'],['g','⚙️','Sozlama']];
+function render(){$('#nv').innerHTML=NV.map(t=>`<button class="${tab==t[0]?'a':''}" onclick="tab='${t[0]}';render()">${t[1]}<br>${t[2]}</button>`).join('');
+$('#v').innerHTML=({b:vb,s:vs,x:vx,g:vg}[tab])();scrollTo(0,0)}
+function cats(d){return`<div class="chips">${Object.keys(CAT).map(k=>`<div class="chip" style="border-color:${CAT[k][1]}"><b style="color:${CAT[k][1]}">${CAT[k][0]}</b><div class="${cl(sc(d,k))}">${fmt(sc(d,k))}</div></div>`).join('')}</div>`}
+function vb(){const d=CD,L=tasksOn(d),dn=D.done[d]||{},o=sc(d),ed=EID&&D.tasks.find(x=>x.id==EID),pend=d==today()?L.filter(t=>t.type=='r'&&!dn[t.id]).length:0,ev=D.ev[d]||[];
+return`<div class="card"><div class="row sp"><button class="s" onclick="mv(-1)">‹</button><input type="date" value="${d}" onchange="CD=this.value||CD;EID=0;render()" style="width:auto;flex:1"><button class="s" onclick="mv(1)">›</button></div>
+<div class="row sp" style="margin-top:6px"><div><div class="big ${cl(o)}">${fmt(o)}</div><div class="sm">${d==today()?'Bugungi natija':d}</div></div>${d!=today()?'<button class="s" onclick="CD=today();render()">Bugun</button>':''}</div>${cats(d)}
+${pend?`<div class="sm" style="margin-top:8px">⏳ ${pend} ta qizil vazifa kutilmoqda: kun tugagach bajarilmasa, natija pasayadi.</div>`:''}</div>
+<div class="card"><h3>Vazifalar</h3>${L.map(t=>`<div class="task ${dn[t.id]?'dn':''}"><button class="ck ${t.type}" onclick="tg(${t.id})">${dn[t.id]?'✓':''}</button><div class="tt"><div>${esc(t.title)}</div><div class="sm"><span style="color:${CAT[t.cat][1]}">● ${CAT[t.cat][0]}</span> · ${t.type=='r'?'🔴 majburiy':'🟢 o‘sish'}${t.rep?' · 🔁 har kuni':''}</div></div><button class="ic" onclick="et(${t.id})">✏️</button><button class="ic" onclick="dt(${t.id})">🗑</button></div>`).join('')||'<div class="sm">Vazifa yo‘q. Quyida qo‘shing.</div>'}</div>
+<div class="card"><h3>${ed?'Vazifani tahrirlash':'Yangi vazifa'}</h3><input id="f1" placeholder="Vazifa nomi" value="${ed?esc(ed.title):''}">
+<select id="f2">${Object.keys(CAT).map(k=>`<option value="${k}" ${ed&&ed.cat==k?'selected':''}>${CAT[k][0]}</option>`).join('')}</select>
+<select id="f3"><option value="r" ${ed&&ed.type=='r'?'selected':''}>🔴 Qizil — majburiy</option><option value="g" ${ed&&ed.type=='g'?'selected':''}>🟢 Yashil — o‘sish uchun</option></select>
+<label class="sm"><input type="checkbox" id="f4" ${ed&&ed.rep?'checked':''}>Har kuni takrorlansin</label><div><button onclick="ts()">${ed?'Saqlash':'Qo‘shish'}</button>${ed?'<button class="s" onclick="EID=0;render()">Bekor</button>':''}</div>
+<div class="sm" style="margin-top:6px">🔴 bajarilsa 0, bajarilmasa minus. 🟢 bajarilsa plyus, bajarilmasa 0.</div></div>
+<div class="card"><h3>Muhim voqealar</h3>${ev.map((e,i)=>`<div class="row sp"><span>• ${esc(e)}</span><button class="ic" onclick="de(${i})">🗑</button></div>`).join('')}<div class="row"><input id="e1" placeholder="Voqea yoki yutuq" style="flex:1"><button onclick="ae()">+</button></div></div>
+<div class="card"><h3>Kunlik izoh</h3><textarea placeholder="Fikrlar, sabablar, xulosa..." oninput="D.notes[CD]=this.value;save()">${esc(D.notes[d]||'')}</textarea></div>`}
+function mv(n){CD=addD(CD,n);EID=0;render()}
+function tg(id){const x=D.done[CD]=D.done[CD]||{};x[id]=!x[id];save();render()}
+function ts(){const title=$('#f1').value.trim();if(!title)return alert('Vazifa nomini yozing');
+const o={title,cat:$('#f2').value,type:$('#f3').value,rep:$('#f4').checked};
+if(EID)Object.assign(D.tasks.find(x=>x.id==EID),o);else D.tasks.push({id:Date.now(),date:CD,...o});EID=0;save();render()}
+function et(id){EID=id;render();scrollTo(0,document.body.scrollHeight)}
+function dt(id){const t=D.tasks.find(x=>x.id==id);if(!confirm(t.rep?'Takrorlanuvchi vazifa barcha kunlardan o‘chadi. Davom etasizmi?':'O‘chirilsinmi?'))return;
+D.tasks=D.tasks.filter(x=>x.id!=id);for(const k in D.done)delete D.done[k][id];save();render()}
+function ae(){const v=$('#e1').value.trim();if(!v)return;(D.ev[CD]=D.ev[CD]||[]).push(v);save();render()}
+function de(i){D.ev[CD].splice(i,1);save();render()}
+function vs(){const p=pts(),B=[['k','Kunlik'],['h','Haftalik'],['o','Oylik'],['y','Yillik']],a=avg(p);
+return`<div class="card"><div class="seg">${B.map(b=>`<button class="${P==b[0]?'':'s'}" onclick="P='${b[0]}';render()">${b[1]}</button>`).join('')}</div>
+<div class="row sp" style="margin-top:10px"><div><div class="big ${cl(a)}">${fmt(a)}</div><div class="sm">o‘rtacha natija</div></div></div>${line(p)}</div>
+<div class="card"><h3>Yo‘nalishlar bo‘yicha</h3>${Object.keys(CAT).map(k=>{const q=pts(k),v=avg(q);return`<div style="margin-bottom:8px"><div class="row sp"><b style="color:${CAT[k][1]}">${CAT[k][0]}</b><b class="${cl(v)}">${fmt(v)}</b></div>${line(q,CAT[k][1],1)}</div>`}).join('')}</div>
+<div class="sm">Natija = (bajarilgan yashil − bajarilmagan qizil) / barcha vazifalar × 100. Nol — normal holat.</div>`}
+function det(d){const L=tasksOn(d),dn=D.done[d]||{},ev=D.ev[d]||[];
+return`<div class="card"><div class="row sp"><b>${d}</b><b class="${cl(sc(d))}">${fmt(sc(d))}</b></div>${cats(d)}<h3 style="margin-top:10px">Vazifalar</h3>${L.map(t=>`<div>${dn[t.id]?'✅':'⬜'} ${esc(t.title)} <span class="sm">${t.type=='r'?'🔴':'🟢'} ${CAT[t.cat][0]}</span></div>`).join('')||'<div class="sm">Yo‘q</div>'}
+<h3 style="margin-top:10px">Voqealar</h3>${ev.map(e=>`<div>• ${esc(e)}</div>`).join('')||'<div class="sm">Yo‘q</div>'}<h3 style="margin-top:10px">Izoh</h3><div style="white-space:pre-wrap">${esc(D.notes[d]||'—')}</div>
+<button style="margin-top:10px" onclick="CD='${d}';tab='b';render()">Shu kunni tahrirlash</button></div>`}
+function vx(){const S=new Set([...D.tasks.map(t=>t.date),...Object.keys(D.done),...Object.keys(D.ev),...Object.keys(D.notes)]);const ds=[...S].filter(d=>d<=today()).sort().reverse().slice(0,60);
+return`<div class="card"><h3>Sanani tanlang</h3><input type="date" value="${AD}" max="${today()}" onchange="AD=this.value;render()"></div>${AD?det(AD):''}
+<div class="card"><h3>Oxirgi kunlar</h3>${ds.map(d=>`<div class="task" onclick="AD='${d}';render()" style="cursor:pointer"><div class="tt">${d}</div><b class="${cl(sc(d))}">${fmt(sc(d))}</b></div>`).join('')||'<div class="sm">Hozircha yozuv yo‘q.</div>'}</div>`}
+function vg(){return`<div class="card"><h3>Zaxira nusxa</h3><button onclick="exp()">⬇ Export JSON</button><input type="file" accept=".json" onchange="imp(this)"><div class="sm">Import mavjud ma’lumotlar o‘rniga yoziladi.</div></div>
+<div class="card"><h3>Ma’lumotlarni tozalash</h3><button style="background:var(--red);color:#fff" onclick="rst()">Hammasini o‘chirish</button></div>
+<div class="card sm">Barcha ma’lumotlar faqat shu qurilmadagi brauzer xotirasida saqlanadi. Brauzer ma’lumotlarini tozalasangiz, yo‘qoladi, shuning uchun vaqti-vaqti bilan Export qiling.</div>`}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='kun-tartibi-'+today()+'.json';a.click()}
+function imp(i){const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result);if(!x.tasks)throw 0;D=x;D.done=D.done||{};D.ev=D.ev||{};D.notes=D.notes||{};D.set=D.set||{theme:'l'};save();ap();alert('Tiklandi');tab='b';render()}catch(e){alert('Fayl noto‘g‘ri')}};r.readAsText(i.files[0])}
+function rst(){if(confirm('Barcha vazifalar, voqealar va izohlar o‘chadi. Davom etasizmi?')){D.tasks=[];D.done={};D.ev={};D.notes={};save();render()}}
+ap();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
